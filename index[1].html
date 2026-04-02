@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Учёт брака обуви</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f1f5f9; color: #1e293b; }
+
+        header { background: #1d4ed8; color: white; padding: 18px 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+        header h1 { font-size: 22px; font-weight: 700; }
+        header p { font-size: 13px; color: #bfdbfe; margin-top: 2px; }
+
+        .tabs { display: flex; gap: 8px; padding: 16px 24px 0; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 9px 18px; border-radius: 8px 8px 0 0; border: none;
+            font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .tab-btn.active { background: white; color: #1d4ed8; box-shadow: 0 -2px 8px rgba(0,0,0,0.08); }
+        .tab-btn.inactive { background: #cbd5e1; color: #475569; }
+        .tab-btn.inactive:hover { background: #e2e8f0; }
+
+        .content { max-width: 900px; margin: 0 auto; padding: 20px 16px 40px; }
+
+        .card { background: white; border-radius: 12px; box-shadow: 0 1px 6px rgba(0,0,0,0.1); padding: 24px; margin-bottom: 16px; }
+        .card h2 { font-size: 18px; font-weight: 700; margin-bottom: 16px; color: #1e293b; }
+
+        input[type="text"], textarea, select {
+            width: 100%; border: 1.5px solid #cbd5e1; border-radius: 8px;
+            padding: 10px 14px; font-size: 15px; outline: none;
+            transition: border-color 0.2s; font-family: inherit;
+        }
+        input:focus, textarea:focus, select:focus { border-color: #3b82f6; }
+
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-blue { background: #2563eb; color: white; }
+        .btn-blue:hover { background: #1d4ed8; }
+        .btn-green { background: #16a34a; color: white; }
+        .btn-green:hover { background: #15803d; }
+        .btn-gray { background: #e2e8f0; color: #475569; }
+        .btn-gray:hover { background: #cbd5e1; }
+        .btn-red { background: #fee2e2; color: #dc2626; }
+        .btn-red:hover { background: #fecaca; }
+        .btn-yellow { background: #fef3c7; color: #92400e; }
+        .btn-yellow:hover { background: #fde68a; }
+
+        .row { display: flex; gap: 10px; align-items: center; }
+        .label { font-size: 13px; font-weight: 600; color: #64748b; margin-bottom: 5px; display: block; }
+
+        /* Статусы */
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+        .badge-new { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+        .badge-accepted { background: #dbeafe; color: #1e40af; border: 1px solid #3b82f6; }
+        .badge-done { background: #dcfce7; color: #166534; border: 1px solid #22c55e; }
+
+        /* Карточка брака */
+        .defect-card {
+            border: 1.5px solid #e2e8f0; border-radius: 10px;
+            padding: 16px; margin-bottom: 12px; background: white;
+        }
+        .defect-card.done { background: #f8fafc; opacity: 0.8; }
+        .defect-card-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .defect-card-article { font-size: 18px; font-weight: 700; color: #1d4ed8; font-family: monospace; }
+        .defect-card-model { font-size: 13px; color: #64748b; margin-top: 2px; }
+        .defect-card-info { margin: 8px 0; }
+        .defect-card-info p { font-size: 14px; margin-bottom: 4px; }
+        .defect-card-info .defect-text { color: #dc2626; font-weight: 600; }
+        .defect-card-info .meta { color: #94a3b8; font-size: 12px; }
+        .defect-card-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .defect-card-actions .btn { padding: 7px 14px; font-size: 13px; }
+
+        /* Каталог */
+        .catalog-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .catalog-table th { background: #f1f5f9; padding: 10px 12px; text-align: left; font-weight: 600; color: #475569; }
+        .catalog-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
+        .catalog-table tr:hover td { background: #f8fafc; cursor: pointer; }
+        .catalog-table tr.has-defect td { background: #fffbeb; }
+        .catalog-table tr.has-defect:hover td { background: #fef3c7; }
+
+        /* Фильтры */
+        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .filter-btn { padding: 7px 16px; border-radius: 20px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .filter-btn.f-all { background: #1e293b; color: white; }
+        .filter-btn.f-new { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+        .filter-btn.f-accepted { background: #dbeafe; color: #1e40af; border: 1px solid #3b82f6; }
+        .filter-btn.f-done { background: #dcfce7; color: #166534; border: 1px solid #22c55e; }
+        .filter-btn:not(.active-filter) { opacity: 0.5; }
+        .filter-btn.active-filter { opacity: 1; }
+
+        /* Сообщения */
+        .msg-error { background: #fee2e2; border: 1px solid #fca5a5; color: #dc2626; padding: 12px 16px; border-radius: 8px; }
+        .msg-success { background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 12px 16px; border-radius: 8px; }
+        .msg-info { background: #dbeafe; border: 1px solid #93c5fd; color: #1e40af; padding: 12px 16px; border-radius: 8px; }
+
+        .hidden { display: none !important; }
+        .form-group { margin-bottom: 16px; }
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+
+        /* Счётчики */
+        .count-badge { background: #ef4444; color: white; font-size: 11px; border-radius: 10px; padding: 1px 7px; margin-left: 4px; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>👟 Учёт брака обуви</h1>
+    <p>Поиск · Каталог · Статусы</p>
+</header>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="showTab('search')" id="tab-search">🔍 Поиск</button>
+    <button class="tab-btn inactive" onclick="showTab('catalog')" id="tab-catalog">📦 Каталог</button>
+    <button class="tab-btn inactive" onclick="showTab('defects')" id="tab-defects">⚠️ Все записи <span id="defect-count-badge" class="count-badge">0</span></button>
+    <button class="tab-btn inactive" onclick="showTab('add')" id="tab-add">➕ Добавить</button>
+</div>
+
+<div class="content">
+
+    <!-- ======= ПОИСК ======= -->
+    <div id="page-search">
+        <div class="card">
+            <h2>🔍 Поиск по артикулу</h2>
+            <div class="row">
+                <input type="text" id="searchInput" placeholder="Введите артикул..." onkeydown="if(event.key==='Enter') searchArticle()">
+                <button class="btn btn-blue" onclick="searchArticle()" style="white-space:nowrap">Найти</button>
+            </div>
+            <div id="searchResult" style="margin-top:16px"></div>
+        </div>
+    </div>
+
+    <!-- ======= КАТАЛОГ ======= -->
+    <div id="page-catalog" class="hidden">
+        <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+                <h2 style="margin:0">📦 Каталог артикулов</h2>
+                <button class="btn btn-green" onclick="toggleAddCatalog()">+ Добавить артикул</button>
+            </div>
+
+            <div id="addCatalogForm" class="hidden" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:16px;margin-bottom:16px">
+                <p style="font-weight:600;margin-bottom:12px">Новый артикул в каталог</p>
+                <div class="grid2">
+                    <div><label class="label">Артикул</label><input type="text" id="newArt" placeholder="Например: 99999"></div>
+                    <div><label class="label">Название модели</label><input type="text" id="newName" placeholder="Кроссовки мужские Classic"></div>
+                    <div><label class="label">Размеры</label><input type="text" id="newSizes" placeholder="40-45"></div>
+                </div>
+                <div class="row" style="margin-top:12px">
+                    <button class="btn btn-green" onclick="addCatalogItem()">Сохранить</button>
+                    <button class="btn btn-gray" onclick="toggleAddCatalog()">Отмена</button>
+                </div>
+            </div>
+
+            <input type="text" id="catalogFilter" placeholder="Поиск по артикулу или названию..." oninput="renderCatalog()" style="margin-bottom:14px">
+
+            <div id="catalogList"></div>
+        </div>
+    </div>
+
+    <!-- ======= ВСЕ ЗАПИСИ ======= -->
+    <div id="page-defects" class="hidden">
+        <div class="card">
+            <h2>⚠️ Все записи брака</h2>
+            <div class="filter-bar" id="filterBar">
+                <button class="filter-btn f-all active-filter" onclick="setFilter('all')">Все</button>
+                <button class="filter-btn f-new active-filter" onclick="setFilter('Принесли')">🆕 Принесли</button>
+                <button class="filter-btn f-accepted active-filter" onclick="setFilter('Принят')">📋 Принят</button>
+                <button class="filter-btn f-done active-filter" onclick="setFilter('Списан')">✅ Списан</button>
+            </div>
+            <div id="defectsList"></div>
+        </div>
+    </div>
+
+    <!-- ======= ДОБАВИТЬ ======= -->
+    <div id="page-add" class="hidden">
+        <div class="card">
+            <h2>➕ Добавить запись о браке</h2>
+
+            <div class="form-group">
+                <label class="label">Артикул — выберите из каталога</label>
+                <select id="addSelect" onchange="onSelectChange()">
+                    <option value="">-- Выбрать из каталога --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="label">Или введите артикул вручную</label>
+                <input type="text" id="addManual" placeholder="Артикул вручную (если нет в каталоге)">
+            </div>
+            <div class="form-group">
+                <label class="label">Описание брака *</label>
+                <input type="text" id="addDefect" placeholder="Например: отклеилась подошва">
+            </div>
+            <div class="form-group">
+                <label class="label">Комментарий</label>
+                <textarea id="addComment" rows="2" placeholder="Партия, дата, количество пар..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="label">Статус</label>
+                <select id="addStatus">
+                    <option value="Принесли">🆕 Принесли</option>
+                    <option value="Принят">📋 Принят</option>
+                    <option value="Списан">✅ Списан</option>
+                </select>
+            </div>
+
+            <button class="btn btn-blue" style="width:100%;padding:13px;font-size:16px" onclick="addDefect()">💾 Сохранить запись</button>
+            <div id="addMsg" style="margin-top:12px"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ============================================================
+// СТАРТОВЫЕ ДАННЫЕ — КАТАЛОГ
+// ============================================================
+const DEFAULT_CATALOG = [];
+
+// СТАРТОВЫЕ ДАННЫЕ — БРАК (пусто, все данные добавляются вручную)
+const DEFAULT_DEFECTS = [];
+
+// ============================================================
+// ПЕРЕМЕННЫЕ
+// ============================================================
+let catalog = [];
+let defects = [];
+let nextId = 6;
+let currentFilter = 'all';
+let currentTab = 'search';
+
+// ============================================================
+// ЗАГРУЗКА / СОХРАНЕНИЕ (без фото — только текст)
+// ============================================================
+function loadData() {
+    try {
+        // Очищаем старые ключи со старой версии (там могли быть большие фото)
+        ['shoeCatalog2','shoeDefects2','shoeNextId2','shoePhotos2',
+         'shoeCatalog','shoeDefects','shoeNextId',
+         'brak_defects','brak_nextid','brak_catalog'].forEach(k => {
+            try { localStorage.removeItem(k); } catch(e) {}
+        });
+
+        const sc = localStorage.getItem('brak_catalog');
+        const sd = localStorage.getItem('brak_defects');
+        const si = localStorage.getItem('brak_nextid');
+
+        catalog = sc ? JSON.parse(sc) : JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+        defects = sd ? JSON.parse(sd) : [];
+        nextId  = si ? parseInt(si) : 1;
+    } catch(e) {
+        catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+        defects = [];
+        nextId = 1;
+    }
+}
+
+function saveData() {
+    try {
+        localStorage.setItem('brak_catalog', JSON.stringify(catalog));
+        localStorage.setItem('brak_defects', JSON.stringify(defects));
+        localStorage.setItem('brak_nextid', String(nextId));
+    } catch(e) {
+        console.warn('Ошибка сохранения', e);
+    }
+}
+
+// ============================================================
+// ТАБЫ
+// ============================================================
+function showTab(tab) {
+    ['search','catalog','defects','add'].forEach(t => {
+        document.getElementById('page-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        btn.classList.toggle('active', t === tab);
+        btn.classList.toggle('inactive', t !== tab);
+    });
+    currentTab = tab;
+    if (tab === 'catalog') renderCatalog();
+    if (tab === 'defects') renderDefects();
+    if (tab === 'add') fillSelect();
+    updateBadge();
+}
+
+function updateBadge() {
+    const active = defects.filter(d => d.status !== 'Списан').length;
+    const badge = document.getElementById('defect-count-badge');
+    badge.textContent = active;
+    badge.style.display = active > 0 ? 'inline' : 'none';
+}
+
+// ============================================================
+// ПОИСК
+// ============================================================
+function searchArticle() {
+    const q = document.getElementById('searchInput').value.trim();
+    const res = document.getElementById('searchResult');
+    if (!q) { res.innerHTML = '<p style="color:#94a3b8">Введите артикул и нажмите Найти</p>'; return; }
+
+    const catItem = catalog.find(c => c.article === q);
+    const found = defects.filter(d => d.article === q);
+
+    if (!catItem && found.length === 0) {
+        res.innerHTML = '<div class="msg-error">❌ Артикул <b>' + q + '</b> не найден</div>';
+        return;
+    }
+
+    let html = '';
+    if (catItem) {
+        html += '<div class="msg-info" style="margin-bottom:12px">';
+        html += '<b>📦 ' + catItem.name + '</b><br>';
+        html += '<span style="font-size:13px">Артикул: ' + catItem.article + ' &nbsp;|&nbsp; Размеры: ' + catItem.sizes + '</span>';
+        html += '</div>';
+    }
+
+    if (found.length === 0) {
+        html += '<div class="msg-success">✅ Записей о браке по этому артикулу нет</div>';
+    } else {
+        html += '<p style="font-size:13px;color:#64748b;margin-bottom:8px">Записей брака: ' + found.length + '</p>';
+        found.forEach(d => { html += defectCardHtml(d); });
+    }
+
+    res.innerHTML = html;
+    bindCardEvents(res);
+}
+
+// ============================================================
+// КАТАЛОГ
+// ============================================================
+function renderCatalog() {
+    const filterVal = (document.getElementById('catalogFilter')?.value || '').toLowerCase();
+    const list = document.getElementById('catalogList');
+    const filtered = catalog.filter(c =>
+        c.article.toLowerCase().includes(filterVal) ||
+        c.name.toLowerCase().includes(filterVal)
+    );
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<p style="color:#94a3b8;text-align:center;padding:24px">Ничего не найдено</p>';
+        return;
+    }
+
+    let html = '<div style="overflow-x:auto"><table class="catalog-table">';
+    html += '<thead><tr><th>Артикул</th><th>Название</th><th>Размеры</th><th>Брак</th></tr></thead><tbody>';
+
+    filtered.forEach(c => {
+        const cnt = defects.filter(d => d.article === c.article).length;
+        const hasActive = defects.some(d => d.article === c.article && d.status !== 'Списан');
+        html += '<tr class="' + (hasActive ? 'has-defect' : '') + '" data-art="' + c.article + '">';
+        html += '<td><b style="color:#1d4ed8;font-family:monospace">' + c.article + '</b></td>';
+        html += '<td>' + c.name + '</td>';
+        html += '<td>' + c.sizes + '</td>';
+        html += '<td>' + (cnt > 0
+            ? '<span style="background:#fee2e2;color:#dc2626;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600">⚠️ ' + cnt + ' зап.</span>'
+            : '<span style="color:#16a34a;font-size:12px">✅ нет</span>'
+        ) + '</td>';
+        html += '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    list.innerHTML = html;
+
+    list.querySelectorAll('tr[data-art]').forEach(row => {
+        row.addEventListener('click', () => {
+            document.getElementById('searchInput').value = row.getAttribute('data-art');
+            showTab('search');
+            searchArticle();
+        });
+    });
+}
+
+function toggleAddCatalog() {
+    document.getElementById('addCatalogForm').classList.toggle('hidden');
+}
+
+function addCatalogItem() {
+    const art = document.getElementById('newArt').value.trim();
+    const name = document.getElementById('newName').value.trim();
+    const sizes = document.getElementById('newSizes').value.trim();
+    if (!art || !name) { alert('Заполните артикул и название!'); return; }
+    if (catalog.find(c => c.article === art)) { alert('Такой артикул уже есть!'); return; }
+    catalog.push({ article: art, name: name, sizes: sizes || '—' });
+    saveData();
+    document.getElementById('newArt').value = '';
+    document.getElementById('newName').value = '';
+    document.getElementById('newSizes').value = '';
+    document.getElementById('addCatalogForm').classList.add('hidden');
+    renderCatalog();
+}
+
+// ============================================================
+// КАРТОЧКА БРАКА
+// ============================================================
+function statusBadge(status) {
+    if (status === 'Принесли') return '<span class="badge badge-new">🆕 Принесли</span>';
+    if (status === 'Принят')   return '<span class="badge badge-accepted">📋 Принят</span>';
+    if (status === 'Списан')   return '<span class="badge badge-done">✅ Списан</span>';
+    return '';
+}
+
+function defectCardHtml(d) {
+    const cat = catalog.find(c => c.article === d.article);
+    let html = '<div class="defect-card ' + (d.status === 'Списан' ? 'done' : '') + '" data-card-id="' + d.id + '">';
+
+    html += '<div class="defect-card-header">';
+    html += '<div><div class="defect-card-article">' + d.article + '</div>';
+    if (cat) html += '<div class="defect-card-model">' + cat.name + ' | ' + cat.sizes + '</div>';
+    html += '</div>' + statusBadge(d.status) + '</div>';
+
+    html += '<div class="defect-card-info">';
+    html += '<p><span style="color:#64748b;font-size:13px">Брак: </span><span class="defect-text">' + d.defect + '</span></p>';
+    html += '<p><span style="color:#64748b;font-size:13px">Комментарий: </span>' + d.comment + '</p>';
+    html += '<p class="meta">Дата: ' + d.date + ' &nbsp;·&nbsp; №' + d.id + '</p>';
+    html += '</div>';
+
+    html += '<div class="defect-card-actions">';
+    if (d.status === 'Принесли') {
+        html += '<button class="btn btn-blue" data-action="status" data-id="' + d.id + '" data-val="Принят">📋 Принять</button>';
+    }
+    if (d.status === 'Принят') {
+        html += '<button class="btn btn-green" data-action="status" data-id="' + d.id + '" data-val="Списан">✅ Списать</button>';
+    }
+    if (d.status !== 'Принесли') {
+        html += '<button class="btn btn-yellow" data-action="status" data-id="' + d.id + '" data-val="Принесли">🔄 Вернуть</button>';
+    }
+    html += '<button class="btn btn-red" data-action="delete" data-id="' + d.id + '">🗑️ Удалить</button>';
+    html += '</div>';
+
+    html += '</div>';
+    return html;
+}
+
+function bindCardEvents(container) {
+    container.querySelectorAll('[data-action="status"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            changeStatus(parseInt(btn.getAttribute('data-id')), btn.getAttribute('data-val'));
+        });
+    });
+    container.querySelectorAll('[data-action="delete"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            deleteDefect(parseInt(btn.getAttribute('data-id')));
+        });
+    });
+}
+
+// ============================================================
+// ВСЕ ЗАПИСИ
+// ============================================================
+function renderDefects() {
+    const list = document.getElementById('defectsList');
+    let filtered = currentFilter === 'all' ? defects : defects.filter(d => d.status === currentFilter);
+
+    // Сортировка: Принесли → Принят → Списан, внутри — новые сверху
+    const order = { 'Принесли': 0, 'Принят': 1, 'Списан': 2 };
+    const sorted = [...filtered].sort((a,b) => {
+        if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
+        return b.id - a.id;
+    });
+
+    if (sorted.length === 0) {
+        list.innerHTML = '<p style="color:#94a3b8;text-align:center;padding:32px">Нет записей</p>';
+        return;
+    }
+
+    let html = '<p style="font-size:13px;color:#94a3b8;margin-bottom:12px">Показано: ' + sorted.length + '</p>';
+    sorted.forEach(d => { html += defectCardHtml(d); });
+    list.innerHTML = html;
+    bindCardEvents(list);
+}
+
+function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active-filter');
+    });
+
+    // Найти нужную кнопку по data или классу
+    const map = { all: 'f-all', 'Принесли': 'f-new', 'Принят': 'f-accepted', 'Списан': 'f-done' };
+    const activeBtn = document.querySelector('.filter-btn.' + (map[f] || 'f-all'));
+    if (activeBtn) activeBtn.classList.add('active-filter');
+    if (f === 'all') document.querySelectorAll('.filter-btn').forEach(b => b.classList.add('active-filter'));
+
+    renderDefects();
+}
+
+function changeStatus(id, newStatus) {
+    const d = defects.find(x => x.id === id);
+    if (!d) return;
+    d.status = newStatus;
+    saveData();
+    updateBadge();
+    renderDefects();
+    if (currentTab === 'search') searchArticle();
+}
+
+function deleteDefect(id) {
+    if (!confirm('Удалить эту запись о браке?')) return;
+    defects = defects.filter(x => x.id !== id);
+    saveData();
+    updateBadge();
+    renderDefects();
+    if (currentTab === 'search') searchArticle();
+}
+
+// ============================================================
+// ДОБАВИТЬ БРАК
+// ============================================================
+function fillSelect() {
+    const sel = document.getElementById('addSelect');
+    sel.innerHTML = '<option value="">-- Выбрать из каталога --</option>';
+    catalog.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c.article;
+        o.textContent = c.article + ' — ' + c.name;
+        sel.appendChild(o);
+    });
+}
+
+function onSelectChange() {
+    const v = document.getElementById('addSelect').value;
+    if (v) document.getElementById('addManual').value = v;
+}
+
+function addDefect() {
+    const artSel = document.getElementById('addSelect').value;
+    const artMan = document.getElementById('addManual').value.trim();
+    const article = artMan || artSel;
+    const defect  = document.getElementById('addDefect').value.trim();
+    const comment = document.getElementById('addComment').value.trim();
+    const status  = document.getElementById('addStatus').value;
+    const msg     = document.getElementById('addMsg');
+
+    if (!article) { msg.innerHTML = '<div class="msg-error">❌ Укажите артикул!</div>'; return; }
+    if (!defect)  { msg.innerHTML = '<div class="msg-error">❌ Укажите описание брака!</div>'; return; }
+
+    const today = new Date().toLocaleDateString('ru-RU');
+
+    defects.push({ id: nextId++, article, defect, comment: comment || '—', status, date: today });
+    saveData();
+    updateBadge();
+
+    // Очистка
+    document.getElementById('addSelect').value = '';
+    document.getElementById('addManual').value = '';
+    document.getElementById('addDefect').value = '';
+    document.getElementById('addComment').value = '';
+    document.getElementById('addStatus').value = 'Принесли';
+
+    msg.innerHTML = '<div class="msg-success">✅ Запись добавлена! Артикул: <b>' + article + '</b></div>';
+    setTimeout(() => { msg.innerHTML = ''; }, 3000);
+}
+
+// ============================================================
+// СТАРТ
+// ============================================================
+loadData();
+updateBadge();
+</script>
+
+</body>
+</html>
